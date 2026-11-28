@@ -3,6 +3,9 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { commandPinyinPlugin } from '../pinyin/commandPinyinPlugin.mjs';
+import { traditionalLocalePlugin } from '../i18n/traditionalLocalePlugin.mjs';
+import { webSourcePlugin } from '../sources/webSourcePlugin.mjs';
+import { icuFoliaDataPlugin } from '../icuFolia/icuFoliaDataPlugin.mjs';
 
 // dev/perf/vite.config.ts
 // Builds the measuring page (dev/perf/page.html) as a production bundle of its own.
@@ -10,8 +13,10 @@ import { commandPinyinPlugin } from '../pinyin/commandPinyinPlugin.mjs';
 // It does not load the app's vite.config.ts: that file asks a web service for the commit's name
 // while it builds, and the rig makes no request beyond this machine. What the page needs of it is
 // repeated here: the React plugin, the command-palette pinyin module (the stores reach it), the
-// `@` alias, the build constants and the separate three.js chunk. The PWA plugin is left out on
-// purpose: a service worker would cache the page between two builds of changed code.
+// zh-TW virtual locale (src/i18n/config.ts imports it) and the ICU 字典 virtual module the lyric
+// engines import, the `@` alias, the build constants and the separate three.js chunk. The PWA
+// plugin is left out on purpose: a service worker would cache the page between two builds of
+// changed code.
 //
 // The bundle is production React but NOT minified by default, so the function names in the
 // long-frame reports can be read. PERF_MINIFY=1 builds it minified like the shipped app.
@@ -53,6 +58,9 @@ export default defineConfig({
     },
     plugins: [
         commandPinyinPlugin(),
+        traditionalLocalePlugin(),
+        webSourcePlugin(),
+        icuFoliaDataPlugin(),
         react(),
     ],
     define: {
@@ -66,6 +74,8 @@ export default defineConfig({
     resolve: {
         alias: {
             '@': path.resolve(ROOT, './src'),
+            // 音源模组共用的纯函数（packages/folium-source-kit），宿主从包的入口取；和根 vite.config.ts 同一条别名。
+            '@folia/folium-source-kit': path.resolve(ROOT, './packages/folium-source-kit/src/index.ts'),
         },
     },
 });
